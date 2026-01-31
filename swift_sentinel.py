@@ -394,21 +394,24 @@ Contact SWIFT Support if issue persists
             if 0 <= incident_idx < len(incidents_list):
                 incidents_list[incident_idx].acknowledged = True
 
-simulator = AdvancedSWIFTSimulator()
-
 def background_generator():
     while True:
-        if simulator.running:
-            simulator.generate_transaction()
+        with st.session_state.simulator.transaction_lock:
+            sim = st.session_state.simulator
+        if sim.running:
+            sim.generate_transaction()
             time.sleep(0.5)
         else:
             time.sleep(1)
 
-if 'thread_started' not in st.session_state:
+if 'simulator' not in st.session_state:
+    st.session_state.simulator = AdvancedSWIFTSimulator()
     st.session_state.thread_started = False
     thread = threading.Thread(target=background_generator, daemon=True)
     thread.start()
     st.session_state.thread_started = True
+
+simulator = st.session_state.simulator
 
 def apply_advanced_css():
     st.markdown("""
@@ -709,9 +712,6 @@ def main():
         if st.button("⏸ STOP SIMULATION", type="secondary", use_container_width=True):
             simulator.running = False
             st.rerun()
-        
-        time.sleep(1)
-        st.rerun()
 
 if __name__ == "__main__":
     main()
